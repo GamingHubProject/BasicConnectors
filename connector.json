@@ -21,7 +21,8 @@
         }
     },
     "endpoints": [
-        {"id": "server-status", "path": "/api/client/servers/{identifier}/resources", "method": "GET"}
+        {"id": "server-status", "path": "/api/client/servers/{identifier}/resources", "method": "GET"},
+        {"id": "server-status", "path": "/api/client/servers/{identifier}", "method": "GET"}
     ],
     "capabilities": ["server-status"]
 }

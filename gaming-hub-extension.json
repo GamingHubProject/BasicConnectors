@@ -1,7 +1,7 @@
 {
     "id": "basic-connectors",
     "name": "Basic Connectors",
-    "version": "0.1.1",
+    "version": "0.1.2",
     "requires": {
         "gaming-hub-platform": ">=0.1.0"
     }
