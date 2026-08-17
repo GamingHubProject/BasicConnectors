@@ -6,6 +6,7 @@ use App\Connectors\ConnectorContract;
 use App\Connectors\HttpRequestContract;
 use App\Connectors\SupportsServerDiscovery;
 use App\Models\ConnectorInstance;
+use Illuminate\Support\Facades\Log;
 use RuntimeException;
 
 /**
@@ -94,22 +95,53 @@ class PelicanConnector implements ConnectorContract, SupportsServerDiscovery
             ->all();
     }
 
+    /**
+     * application/vnd.panel.v1+json is Pelican's actual documented media
+     * type (confirmed against the real pelican-dev/panel source) —
+     * previously this sent Application/vnd.pterodactyl.v1+json (wrong
+     * case, and Pelican's predecessor's product name, not Pelican's own).
+     * A request Pelican doesn't recognize as a valid API call can fall
+     * through to its web middleware stack instead of the stateless API
+     * one, which is consistent with what prompted this fix: "MAC is
+     * invalid" (Laravel's own cookie-decryption failure, not anything
+     * Pelican's API itself returns) plus a redirect to a login page,
+     * neither of which is what a bad/missing Bearer token produces against
+     * the real API routes (that's a clean Sanctum 401).
+     */
     protected function request(ConnectorInstance $instance, string $path, string $token): array
     {
         $url = rtrim($instance->base_url, '/').'/'.ltrim($path, '/');
-
-        $response = $this->http->request('GET', $url, [
-            'Accept' => 'Application/vnd.pterodactyl.v1+json',
+        $headers = [
+            'Accept' => 'application/vnd.panel.v1+json',
             'Authorization' => "Bearer {$token}",
+        ];
+
+        Log::debug('Pelican request', [
+            'url' => $url,
+            'headers' => [...$headers, 'Authorization' => 'Bearer [redacted]'],
         ]);
 
+        $response = $this->http->request('GET', $url, $headers);
+
+        $context = [
+            'url' => $url,
+            'status' => $response['status'],
+            'body_preview' => substr($response['body'], 0, 200),
+        ];
+
         if ($response['status'] < 200 || $response['status'] >= 300) {
+            Log::warning('Pelican call failed', $context);
+
             throw new RuntimeException("Pelican call to [{$url}] returned HTTP {$response['status']}.");
         }
+
+        Log::debug('Pelican response', $context);
 
         $data = json_decode($response['body'], true);
 
         if (! is_array($data)) {
+            Log::warning('Pelican call returned invalid JSON', $context);
+
             throw new RuntimeException("Pelican call to [{$url}] did not return valid JSON.");
         }
 
