@@ -22,7 +22,11 @@
     },
     "endpoints": [
         {"id": "server-status", "path": "/api/client/servers/{identifier}/resources", "method": "GET"},
-        {"id": "server-status", "path": "/api/client/servers/{identifier}", "method": "GET"}
+        {"id": "server-status", "path": "/api/client/servers/{identifier}", "method": "GET"},
+        {"id": "server-status", "path": "/api/client/servers/{identifier}/network/allocations", "method": "GET"}
     ],
-    "capabilities": ["server-status"]
+    "capabilities": ["server-status"],
+    "recommended_cadence_seconds": {
+        "pelican-server-status": 30
+    }
 }

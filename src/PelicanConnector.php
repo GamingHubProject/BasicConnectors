@@ -47,13 +47,14 @@ class PelicanConnector implements ConnectorContract, SupportsServerDiscovery
     }
 
     /**
-     * Live resource stats for one server — Client API only. Two real calls
-     * merged into one raw payload rather than two separate capabilities:
+     * Live resource stats for one server — Client API only. Three real
+     * calls merged into one raw payload rather than separate capabilities:
      * /resources has current usage, /servers/{id} has limits + node name +
-     * authoritative status, and the percent-of-limit math needs both sides
-     * at once. Splitting these into separate Provider rows would double
-     * real HTTP traffic to Pelican every poll tick for no benefit — nothing
-     * currently needs one without the other.
+     * authoritative status, /network/allocations has this server's ip:port
+     * assignments. Splitting these into separate Provider rows would
+     * multiply real HTTP traffic to Pelican every poll tick for no
+     * benefit — nothing currently needs any one of these without the
+     * others.
      */
     public function fetch(ConnectorInstance $instance, array $callConfig): array
     {
@@ -71,6 +72,7 @@ class PelicanConnector implements ConnectorContract, SupportsServerDiscovery
         return [
             'resources' => $this->request($instance, "/api/client/servers/{$serverIdentifier}/resources", $token),
             'details' => $this->request($instance, "/api/client/servers/{$serverIdentifier}", $token),
+            'allocations' => $this->request($instance, "/api/client/servers/{$serverIdentifier}/network/allocations", $token),
         ];
     }
 
